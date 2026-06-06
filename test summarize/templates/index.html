@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Text Summarizer</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+        textarea { width: 100%; height: 200px; padding: 10px; font-size: 16px; margin-bottom: 20px; box-sizing: border-box; }
+        button { padding: 10px 20px; font-size: 16px; background-color: #007BFF; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background-color: #0056b3; }
+        .result-box { margin-top: 30px; padding: 20px; background-color: #f9f9f9; border-left: 5px solid #007BFF; display: none; }
+        .tag { display: inline-block; background: #e2e2e2; padding: 3px 8px; border-radius: 4px; margin-right: 5px; font-size: 14px;}
+        #loading { display: none; color: #555; font-style: italic; margin-top: 10px; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+    <h1>NLP Mini-Project: Text Summarizer</h1>
+    <p>Paste a long description or article below (minimum 30 words):</p>
+    
+    <textarea id="inputText" placeholder="Paste your text here..."></textarea>
+    <button onclick="processText()">Analyze & Summarize</button>
+    <div id="loading">Processing with Transformers... this may take a moment.</div>
+
+    <div id="resultBox" class="result-box">
+        <h3>Summary (Transformers):</h3>
+        <p id="summaryText"></p>
+        
+        <h3>Keywords (Scikit-Learn TF-IDF):</h3>
+        <div id="keywordsArea"></div>
+        
+        <h3>Summary Overlap (Fuzzy Match):</h3>
+        <p><strong id="fuzzyScore"></strong>% semantic overlap with original text.</p>
+    </div>
+
+    <script>
+        async function processText() {
+            const text = document.getElementById('inputText').value;
+            const loading = document.getElementById('loading');
+            const resultBox = document.getElementById('resultBox');
+
+            if (!text.trim()) return alert("Please enter some text!");
+
+            // Show loading, hide previous results
+            loading.style.display = "block";
+            resultBox.style.display = "none";
+
+            try {
+                const response = await fetch('/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                
+                const data = await response.json();
+                loading.style.display = "none";
+
+                if (data.error) {
+                    alert("Error: " + data.error);
+                    return;
+                }
+
+                // Populate results
+                document.getElementById('summaryText').innerText = data.summary;
+                document.getElementById('fuzzyScore').innerText = data.similarity_score;
+                
+                // Populate keywords
+                const keywordDiv = document.getElementById('keywordsArea');
+                keywordDiv.innerHTML = ''; // Clear old tags
+                data.keywords.forEach(kw => {
+                    let span = document.createElement('span');
+                    span.className = 'tag';
+                    span.innerText = kw;
+                    keywordDiv.appendChild(span);
+                });
+
+                // Show results box
+                resultBox.style.display = "block";
+            } catch (error) {
+                loading.style.display = "none";
+                alert("An error occurred: " + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
